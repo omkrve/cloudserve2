@@ -39,3 +39,6 @@ app/instance/
 .env
 .env.*
 !.env.example
+
+# Test artifacts
+.pytest_cache/

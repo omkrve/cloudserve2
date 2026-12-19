@@ -9,3 +9,8 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Tests and tooling are not part of the runtime image
+tests/
+pytest.ini
+requirements-dev.txt

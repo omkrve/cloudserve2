@@ -9,11 +9,14 @@ pipeline {
     }
 
     environment {
-        AWS_REGION      = 'ap-south-1'
-        AWS_ACCOUNT_ID  = '947317651355'
-        ECR_REPOSITORY  = 'cloudserve'
-        APP_INSTANCE_ID = 'i-0e6a4b3f5d1f67638'
-        AWS_CLI         = '/usr/local/bin/aws'
+        AWS_REGION     = 'ap-south-1'
+        ECR_REPOSITORY = 'cloudserve'
+        AWS_CLI        = '/usr/local/bin/aws'
+        // The account ID is read from the AWS identity at run time, and the
+        // target instance comes from a Jenkins global environment variable:
+        //   Manage Jenkins > System > Global properties > Environment variables
+        //   CLOUDSERVE_INSTANCE_ID = <instance id of the app server>
+        APP_INSTANCE_ID = "${env.CLOUDSERVE_INSTANCE_ID}"
     }
 
     stages {
@@ -21,6 +24,13 @@ pipeline {
             steps {
                 checkout scm
                 script {
+                    if (!env.CLOUDSERVE_INSTANCE_ID?.trim()) {
+                        error('Set the CLOUDSERVE_INSTANCE_ID global environment variable in Jenkins.')
+                    }
+                    env.AWS_ACCOUNT_ID = sh(
+                        script: '"$AWS_CLI" sts get-caller-identity --query Account --output text',
+                        returnStdout: true
+                    ).trim()
                     env.COMMIT_SHA = sh(
                         script: 'git rev-parse HEAD',
                         returnStdout: true
@@ -46,6 +56,19 @@ pipeline {
                     python3 --version
                     curl --version
                     "$AWS_CLI" sts get-caller-identity
+                '''
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                sh '''
+                    set -eu
+                    docker run --rm \
+                      -e PYTHONDONTWRITEBYTECODE=1 \
+                      -v "$WORKSPACE/app:/src:ro" -w /src \
+                      python:3.11-slim \
+                      sh -c "pip install --quiet --no-cache-dir -r requirements-dev.txt && python -m pytest -p no:cacheprovider"
                 '''
             }
         }
@@ -188,7 +211,7 @@ PY
         always {
             sh '''
                 rm -f deployment-parameters.json downloaded-deploy-script.sh
-                docker logout "${REGISTRY:-947317651355.dkr.ecr.ap-south-1.amazonaws.com}" || true
+                if [ -n "${REGISTRY:-}" ]; then docker logout "$REGISTRY" || true; fi
             '''
         }
     }
