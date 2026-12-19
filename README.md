@@ -226,9 +226,6 @@ flowchart TD
 
 ## Infrastructure as Code
 
-<p align="center">
-  <img src="docs/architecture/iac-architecture.png" alt="Infrastructure automation architecture with Terraform modules" width="90%">
-</p>
 
 All AWS resources live in [`terraform/`](terraform) as three reusable modules called from a root configuration:
 
@@ -262,9 +259,6 @@ A documented, safe teardown procedure (`plan -destroy` first, state backup, post
 
 The registry holds a commit-tagged image for each build (about 48 MB compressed), which is what makes rollback and traceability possible. The same image was also deployed to a **single-node k3s (Kubernetes) cluster** on EC2 as a separate exercise: node `Ready` on containerd, `cloudserve` Deployment `1/1` available, pod `Running`.
 
-<p align="center">
-  <img src="docs/architecture/container-architecture.png" alt="Container architecture: Docker on EC2 and k3s on EC2, both pulling from ECR" width="85%">
-</p>
 
 <p align="center">
   <img src="docs/deployment/k3s-kubectl.png" alt="kubectl output: node Ready, pod Running, deployment 1/1" width="100%">
