@@ -42,7 +42,6 @@
 - [Reproduce the AWS deployment](#reproduce-the-aws-deployment)
 - [Tests](#tests)
 - [Verification results](#verification-results)
-- [Limitations and roadmap](#limitations-and-roadmap)
 - [Skills demonstrated](#skills-demonstrated)
 
 ---
@@ -480,26 +479,6 @@ Results recorded while building the project:
 
 ---
 
-## Limitations and roadmap
-
-Honest about where this is a demo rather than production:
-
-- **Single instance, no high availability:** one EC2 server runs the app (and a separate one runs Jenkins).
-- **HTTP only:** TLS is not yet terminated (the `Secure` cookie flag is off for that reason). Next step: ALB or CloudFront with an ACM certificate.
-- **SQLite on one disk:** fine for a demo, but a managed database (RDS) would be needed to scale.
-- **Test coverage is functional, not exhaustive:** the 24 tests cover the core flows and access control, but there are no load tests or browser-level tests.
-- **Terraform state is local:** it should move to an S3 backend with locking, and the Jenkins host should be brought under Terraform too.
-- **Rollback is script-level:** the previous container is restored automatically on a failed health check, but redeploying an older ECR tag is manual.
-
-**Roadmap**
-
-- [ ] Add a lint step and an image vulnerability scan (for example Trivy) to both pipelines
-- [ ] HTTPS via ALB and ACM, with the app moved to an Auto Scaling group
-- [ ] Remote Terraform state (S3 and DynamoDB locking) and separate `dev` / `staging` environments
-- [ ] Move to Amazon ECS or EKS, with RDS for persistence
-- [ ] ECR lifecycle policy for old images, and CloudWatch Logs and dashboards for the container
-
----
 
 ## Skills demonstrated
 
