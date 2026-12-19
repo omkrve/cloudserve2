@@ -138,9 +138,6 @@ A code change (commit message "demo") changed the hero text. It went through the
 
 ## Architecture
 
-<p align="center">
-  <img src="docs/architecture/cicd-architecture.png" alt="CI/CD architecture: GitHub to Jenkins or GitHub Actions, Docker build, ECR, SSM, EC2" width="90%">
-</p>
 
 ```mermaid
 flowchart LR
