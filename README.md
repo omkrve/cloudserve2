@@ -42,7 +42,6 @@
 - [Reproduce the AWS deployment](#reproduce-the-aws-deployment)
 - [Tests](#tests)
 - [Verification results](#verification-results)
-- [Limitations and roadmap](#limitations-and-roadmap)
 - [Skills demonstrated](#skills-demonstrated)
 
 ---
@@ -138,9 +137,6 @@ A code change (commit message "demo") changed the hero text. It went through the
 
 ## Architecture
 
-<p align="center">
-  <img src="docs/architecture/cicd-architecture.png" alt="CI/CD architecture: GitHub to Jenkins or GitHub Actions, Docker build, ECR, SSM, EC2" width="90%">
-</p>
 
 ```mermaid
 flowchart LR
@@ -229,9 +225,6 @@ flowchart TD
 
 ## Infrastructure as Code
 
-<p align="center">
-  <img src="docs/architecture/iac-architecture.png" alt="Infrastructure automation architecture with Terraform modules" width="90%">
-</p>
 
 All AWS resources live in [`terraform/`](terraform) as three reusable modules called from a root configuration:
 
@@ -265,9 +258,6 @@ A documented, safe teardown procedure (`plan -destroy` first, state backup, post
 
 The registry holds a commit-tagged image for each build (about 48 MB compressed), which is what makes rollback and traceability possible. The same image was also deployed to a **single-node k3s (Kubernetes) cluster** on EC2 as a separate exercise: node `Ready` on containerd, `cloudserve` Deployment `1/1` available, pod `Running`.
 
-<p align="center">
-  <img src="docs/architecture/container-architecture.png" alt="Container architecture: Docker on EC2 and k3s on EC2, both pulling from ECR" width="85%">
-</p>
 
 <p align="center">
   <img src="docs/deployment/k3s-kubectl.png" alt="kubectl output: node Ready, pod Running, deployment 1/1" width="100%">
@@ -489,26 +479,6 @@ Results recorded while building the project:
 
 ---
 
-## Limitations and roadmap
-
-Honest about where this is a demo rather than production:
-
-- **Single instance, no high availability:** one EC2 server runs the app (and a separate one runs Jenkins).
-- **HTTP only:** TLS is not yet terminated (the `Secure` cookie flag is off for that reason). Next step: ALB or CloudFront with an ACM certificate.
-- **SQLite on one disk:** fine for a demo, but a managed database (RDS) would be needed to scale.
-- **Test coverage is functional, not exhaustive:** the 24 tests cover the core flows and access control, but there are no load tests or browser-level tests.
-- **Terraform state is local:** it should move to an S3 backend with locking, and the Jenkins host should be brought under Terraform too.
-- **Rollback is script-level:** the previous container is restored automatically on a failed health check, but redeploying an older ECR tag is manual.
-
-**Roadmap**
-
-- [ ] Add a lint step and an image vulnerability scan (for example Trivy) to both pipelines
-- [ ] HTTPS via ALB and ACM, with the app moved to an Auto Scaling group
-- [ ] Remote Terraform state (S3 and DynamoDB locking) and separate `dev` / `staging` environments
-- [ ] Move to Amazon ECS or EKS, with RDS for persistence
-- [ ] ECR lifecycle policy for old images, and CloudWatch Logs and dashboards for the container
-
----
 
 ## Skills demonstrated
 
