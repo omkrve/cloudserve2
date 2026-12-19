@@ -1,16 +1,20 @@
 <#
 .SYNOPSIS
-  Stops the CloudServe EC2 instance(s) to avoid idle compute charges.
+  Stops all CloudServe EC2 instances (app server and Jenkins server) to avoid
+  idle compute charges.
 
 .DESCRIPTION
-  By default the instances are discovered by tag (Project=cloudserve, set by
-  Terraform), so no instance IDs are stored in the repository.
-  Pass -InstanceIds to target specific instances instead (for example the
-  separately managed Jenkins server).
+  Instances are discovered by tag (Project=cloudserve), so no instance IDs are
+  stored in the repository:
+    - the app server gets this tag from Terraform (default_tags)
+    - the Jenkins server is created separately, so tag it once:
+        aws ec2 create-tags --resources <jenkins-instance-id> --region ap-south-1 `
+          --tags Key=Project,Value=cloudserve Key=Role,Value=jenkins
+  Pass -InstanceIds to target specific instances instead.
 
 .EXAMPLE
   ./stop-ec2.ps1
-  ./stop-ec2.ps1 -InstanceIds i-0123456789abcdef0
+  ./stop-ec2.ps1 -InstanceIds i-0123456789abcdef0,i-0fedcba9876543210
 #>
 param(
     [string[]]$InstanceIds,
@@ -31,9 +35,17 @@ if (-not $InstanceIds) {
     return
 }
 
+Write-Host "Found $($InstanceIds.Count) instance(s) to check."
+
 foreach ($instanceId in $InstanceIds) {
 
-    Write-Host "`nChecking EC2 instance: $instanceId"
+    $name = aws ec2 describe-instances `
+        --instance-ids $instanceId `
+        --region $Region `
+        --query "Reservations[0].Instances[0].Tags[?Key=='Name']|[0].Value" `
+        --output text
+
+    Write-Host "`nChecking EC2 instance: $name ($instanceId)"
 
     $status = aws ec2 describe-instances `
         --instance-ids $instanceId `
@@ -47,24 +59,24 @@ foreach ($instanceId in $InstanceIds) {
     }
 
     if ($status -eq "stopped") {
-        Write-Host "$instanceId is already stopped." -ForegroundColor Yellow
+        Write-Host "$name is already stopped." -ForegroundColor Yellow
     }
     elseif ($status -eq "running") {
-        Write-Host "Stopping $instanceId..." -ForegroundColor Cyan
+        Write-Host "Stopping $name..." -ForegroundColor Cyan
 
         aws ec2 stop-instances `
             --instance-ids $instanceId `
-            --region $Region
+            --region $Region | Out-Null
 
         if ($LASTEXITCODE -eq 0) {
-            Write-Host "Stop request sent for $instanceId." -ForegroundColor Green
+            Write-Host "Stop request sent for $name." -ForegroundColor Green
         }
         else {
-            Write-Host "Failed to stop $instanceId." -ForegroundColor Red
+            Write-Host "Failed to stop $name." -ForegroundColor Red
         }
     }
     else {
-        Write-Host "$instanceId is currently: $status" -ForegroundColor Yellow
+        Write-Host "$name is currently: $status" -ForegroundColor Yellow
         Write-Host "It may be transitioning. Run the script again later."
     }
 }
